@@ -2,6 +2,20 @@
 
 A touch-friendly Falcon Player (FPP) plugin for controlling show playback from a phone, tablet, or desktop.
 
+## Screenshots
+
+### Landscape
+
+![Touch Dashboard in landscape layout](assets/screenshots/dashboard-landscape.png)
+
+### Phone
+
+![Touch Dashboard phone status screen](assets/screenshots/dashboard-phone-status.png) ![Touch Dashboard phone schedules screen](assets/screenshots/dashboard-phone-schedules.png)
+
+![Touch Dashboard phone playlists screen](assets/screenshots/dashboard-phone-playlists.png) ![Touch Dashboard phone MultiSync screen](assets/screenshots/dashboard-phone-multisync.png)
+
+![Touch Dashboard phone FPP settings screen](assets/screenshots/dashboard-phone-fpp-settings.png)
+
 ## Features
 
 - Play the selected playlist, resume a paused playlist, pause, stop immediately, or stop gracefully.
