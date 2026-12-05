@@ -29,7 +29,7 @@ A touch-friendly Falcon Player (FPP) plugin for controlling show playback from a
 - View and save Playback, Audio/Video, Input/Output, and User Interface settings from the FPP settings API.
 - Choose Christmas lights, Halloween ghosts, or spring flowers for the seasonal header decoration.
 - See the current schedule end time or the next scheduled start time in 24-hour or sunrise/sunset format.
-- Responsive dark dashboard layout for touch screens.
+- Responsive dark dashboard layout for touch screens, with playback controls first on portrait phones.
 
 ## Install
 
