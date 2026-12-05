@@ -421,8 +421,9 @@
         const schedulerNext = scheduler.nextPlaylist && typeof scheduler.nextPlaylist === "object"
             ? scheduler.nextPlaylist
             : {};
-        const statusNext = playerStatus.next_playlist && typeof playerStatus.next_playlist === "object"
-            ? playerStatus.next_playlist
+        const status = playerStatus && typeof playerStatus === "object" ? playerStatus : {};
+        const statusNext = status.next_playlist && typeof status.next_playlist === "object"
+            ? status.next_playlist
             : {};
         const name = schedulerNext.playlistName || schedulerNext.playlist
             || statusNext.playlistName || statusNext.playlist;
@@ -456,15 +457,16 @@
 
     function renderScheduleStatus() {
         const now = new Date();
-        const scheduler = playerStatus.scheduler && typeof playerStatus.scheduler === "object"
-            ? playerStatus.scheduler
+        const status = playerStatus && typeof playerStatus === "object" ? playerStatus : {};
+        const scheduler = status.scheduler && typeof status.scheduler === "object"
+            ? status.scheduler
             : {};
         const current = scheduler.currentPlaylist && typeof scheduler.currentPlaylist === "object"
             ? scheduler.currentPlaylist
             : {};
-        const currentName = current.playlistName || currentPlaylistName(playerStatus);
-        const playing = isPlaying(playerStatus);
-        const paused = isPaused(playerStatus);
+        const currentName = current.playlistName || currentPlaylistName(status);
+        const playing = isPlaying(status);
+        const paused = isPaused(status);
         const state = paused ? "Paused" : playing ? "Playing" : "Idle";
         const fallback = scheduleLoaded ? activeScheduleOccurrence(now) : null;
         const scheduledCurrent = Boolean(current.playlistName) || Boolean(fallback);
@@ -498,8 +500,10 @@
     }
 
     function setScreenMessage(element, message, isError) {
-        element.textContent = message || "";
+        const text = message || "";
+        element.textContent = text;
         element.classList.toggle("is-error", Boolean(isError));
+        element.classList.toggle("is-loading", !isError && /^(Loading|Checking)\b/i.test(text));
     }
 
     function trackTitle(entry) {
