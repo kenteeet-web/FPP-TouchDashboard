@@ -542,20 +542,33 @@ body.fpp-touch-dashboard-fullscreen {
     grid-area: remaining-caption;
 }
 
+.touch-dashboard .time-card .time-caption {
+    line-height: 1.1;
+}
+
 .touch-dashboard .schedule-time-card {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    display: grid;
+    grid-template-columns: minmax(180px, 1.35fr) minmax(175px, 0.9fr) minmax(125px, 0.7fr) minmax(125px, 0.7fr) minmax(210px, 1.55fr);
+    align-items: stretch;
     margin-top: 10px;
-    padding: 8px 12px;
+    padding: 8px 0;
     border: 1px solid var(--line);
     border-radius: 12px;
     background: rgba(3, 10, 7, 0.42);
 }
 
-.touch-dashboard .schedule-time-card > div {
+.touch-dashboard .schedule-status-field {
     min-width: 0;
+    padding: 2px 12px;
+    border-right: 1px solid var(--line);
+}
+
+.touch-dashboard .schedule-status-field:first-child {
+    padding-left: 12px;
+}
+
+.touch-dashboard .schedule-status-next {
+    border-right: 0;
 }
 
 .touch-dashboard .schedule-time-label {
@@ -567,18 +580,57 @@ body.fpp-touch-dashboard-fullscreen {
 }
 
 .touch-dashboard .schedule-time-note {
-    margin: 4px 0 0;
+    margin: 5px 0 0;
     color: var(--text);
     font-size: 12px;
+    line-height: 1.35;
     overflow-wrap: anywhere;
 }
 
-.touch-dashboard .schedule-time-value {
-    flex: 0 0 auto;
+.touch-dashboard .schedule-extend-button {
+    min-height: 32px;
+    margin-top: 5px;
+    padding: 5px 10px;
+    border: 1px solid #6f8099;
+    border-radius: 6px;
+    color: var(--text);
+    background: transparent;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.touch-dashboard .schedule-extend-button:hover:not(:disabled) {
+    border-color: var(--green);
+    background: rgba(57, 189, 114, 0.12);
+}
+
+.touch-dashboard .schedule-extend-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.touch-dashboard .schedule-extend-button:focus-visible {
+    outline: 2px solid rgba(57, 189, 114, 0.55);
+    outline-offset: 2px;
+}
+
+.touch-dashboard .schedule-status-next .schedule-time-note {
     color: var(--green);
-    font-size: 20px;
-    font-variant-numeric: tabular-nums;
     font-weight: 800;
+}
+
+@media (min-width: 721px) and (max-width: 900px) {
+    .touch-dashboard .schedule-time-card {
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr) repeat(2, minmax(0, 0.7fr)) minmax(0, 1.55fr);
+    }
+
+    .touch-dashboard .schedule-status-field {
+        padding-right: 8px;
+        padding-left: 8px;
+    }
 }
 
 .touch-dashboard .time-value {
@@ -618,6 +670,35 @@ body.fpp-touch-dashboard-fullscreen {
     border-radius: inherit;
     background: var(--green);
     transition: width 0.3s ease;
+}
+
+.touch-dashboard .song-progress-details {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 6px;
+}
+
+.touch-dashboard .song-progress-details .track-position {
+    margin: 0;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+}
+
+.touch-dashboard .song-progress-times {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    color: var(--muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+.touch-dashboard .song-progress-time {
+    color: var(--text);
+    font-weight: 700;
 }
 
 .touch-dashboard .dashboard-grid {
@@ -1418,6 +1499,30 @@ body.fpp-touch-dashboard-fullscreen {
         flex-direction: column;
     }
 
+    .touch-dashboard .song-progress-details {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 3px;
+    }
+
+    .touch-dashboard .schedule-time-card {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 8px;
+    }
+
+    .touch-dashboard .schedule-status-field {
+        padding-right: 8px;
+        padding-left: 8px;
+    }
+
+    .touch-dashboard .schedule-status-field:nth-child(2n) {
+        border-right: 0;
+    }
+
+    .touch-dashboard .schedule-status-next {
+        grid-column: 1 / -1;
+    }
+
     .touch-dashboard .time-card {
         display: grid;
         min-width: 0;
@@ -1715,6 +1820,15 @@ body.fpp-touch-dashboard-fullscreen {
         font-size: 10px;
     }
 
+    .touch-dashboard .song-progress-details .track-position {
+        margin-top: 0;
+    }
+
+    .touch-dashboard .song-progress-times {
+        gap: 8px 12px;
+        font-size: 9px;
+    }
+
     .touch-dashboard .time-card {
         min-width: 126px;
         gap: 1px 6px;
@@ -1744,8 +1858,10 @@ body.fpp-touch-dashboard-fullscreen {
         font-size: 9px;
     }
 
-    .touch-dashboard .schedule-time-value {
-        font-size: 14px;
+    .touch-dashboard .schedule-extend-button {
+        min-height: 28px;
+        padding: 3px 8px;
+        font-size: 10px;
     }
 
     .touch-dashboard .progress-track {

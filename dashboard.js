@@ -22,12 +22,22 @@
         activePlaylist: document.getElementById("active-playlist"),
         activeTrack: document.getElementById("active-track"),
         trackPosition: document.getElementById("track-position"),
+        playlistElapsed: document.getElementById("playlist-elapsed-time"),
+        playlistRemaining: document.getElementById("playlist-remaining-time"),
         elapsed: document.getElementById("elapsed-time"),
         remaining: document.getElementById("remaining-time"),
         progress: document.getElementById("progress-value"),
-        scheduleTimeLabel: document.getElementById("schedule-time-label"),
         scheduleTimeNote: document.getElementById("schedule-time-note"),
-        scheduleTimeValue: document.getElementById("schedule-time-value"),
+        scheduleStartTime: document.getElementById("schedule-start-time"),
+        scheduleHardStopTime: document.getElementById("schedule-hard-stop-time"),
+        scheduleNextPlaylist: document.getElementById("schedule-next-playlist"),
+        scheduleExtendOpen: document.getElementById("schedule-extend-open"),
+        scheduleExtendDialog: document.getElementById("extend-schedule-dialog"),
+        scheduleExtendForm: document.getElementById("extend-schedule-form"),
+        scheduleExtendMinutes: document.getElementById("extend-schedule-minutes"),
+        scheduleExtendMessage: document.getElementById("extend-schedule-message"),
+        scheduleExtendCancel: document.getElementById("extend-schedule-cancel"),
+        scheduleExtendSubmit: document.getElementById("extend-schedule-submit"),
         playlist: document.getElementById("playlist-select"),
         repeatPlaylist: document.getElementById("repeat-playlist"),
         volume: document.getElementById("volume-control"),
@@ -182,6 +192,29 @@
         return status && status[field] ? String(status[field]) : formatTime(fallback);
     }
 
+    function scheduledPlaylistTiming(now) {
+        const scheduler = playerStatus.scheduler && typeof playerStatus.scheduler === "object"
+            ? playerStatus.scheduler
+            : {};
+        const current = scheduler.currentPlaylist && typeof scheduler.currentPlaylist === "object"
+            ? scheduler.currentPlaylist
+            : {};
+        const fallback = scheduleLoaded && String(scheduler.status || "").toLowerCase() !== "manual"
+            ? activeScheduleOccurrence(now)
+            : null;
+        const start = Number(current.actualStartTime || current.scheduledStartTime
+            || (fallback && fallback.start.getTime() / 1000));
+        const end = Number(current.actualEndTime || current.scheduledEndTime
+            || (fallback && fallback.end.getTime() / 1000));
+        if (!Number.isFinite(start) || !Number.isFinite(end) || start <= 0 || end <= start) return null;
+
+        const nowSeconds = Math.floor(now.getTime() / 1000);
+        return {
+            elapsed: Math.min(end - start, Math.max(0, nowSeconds - start)),
+            remaining: Math.max(0, end - nowSeconds)
+        };
+    }
+
     function currentPlaylistName(status) {
         return status && status.current_playlist && status.current_playlist.playlist
             ? String(status.current_playlist.playlist)
@@ -332,53 +365,125 @@
         return next;
     }
 
-    function scheduleDateLabel(date, reference) {
-        const dateStamp = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-        const referenceStamp = Date.UTC(reference.getFullYear(), reference.getMonth(), reference.getDate());
-        const dayOffset = Math.round((dateStamp - referenceStamp) / 86400000);
-        if (dayOffset === 0) return "Today";
-        if (dayOffset === 1) return "Tomorrow";
-        return date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+    function formatScheduleDateTime(date) {
+        const dateLabel = date.toLocaleDateString(undefined, {
+            weekday: "short",
+            month: "short",
+            day: "numeric"
+        }).replace(",", "");
+        const timeLabel = date.toLocaleTimeString(undefined, {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true
+        });
+        return dateLabel + " @ " + timeLabel;
+    }
+
+    function formatSchedulerTime(text, timestamp, fallback) {
+        if (typeof text === "string" && text.trim()) return text;
+        const seconds = Number(timestamp);
+        return Number.isFinite(seconds) && seconds > 0
+            ? formatScheduleDateTime(new Date(seconds * 1000))
+            : fallback;
+    }
+
+    function scheduleRepeatDescription(day) {
+        const dayNumber = Number(day);
+        const labels = {
+            0: "Sunday",
+            1: "Monday",
+            2: "Tuesday",
+            3: "Wednesday",
+            4: "Thursday",
+            5: "Friday",
+            6: "Saturday",
+            7: "Everyday",
+            8: "Monday-Friday",
+            9: "Saturday-Sunday",
+            10: "Monday/Wednesday/Friday",
+            11: "Tuesday/Thursday",
+            12: "Sunday-Thursday",
+            13: "Friday/Saturday",
+            14: "Odd days",
+            15: "Even days"
+        };
+        if (Object.prototype.hasOwnProperty.call(labels, dayNumber)) return labels[dayNumber];
+        if (dayNumber >= 65536) {
+            const mask = dayNumber - 65536;
+            const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+                .filter(function (name, index) { return Boolean(mask & (0x4000 >> index)); });
+            if (days.length) return days.join("/");
+        }
+        return "Selected days";
+    }
+
+    function nextPlaylistDescription(now, scheduler) {
+        const schedulerNext = scheduler.nextPlaylist && typeof scheduler.nextPlaylist === "object"
+            ? scheduler.nextPlaylist
+            : {};
+        const statusNext = playerStatus.next_playlist && typeof playerStatus.next_playlist === "object"
+            ? playerStatus.next_playlist
+            : {};
+        const name = schedulerNext.playlistName || schedulerNext.playlist
+            || statusNext.playlistName || statusNext.playlist;
+        const schedulerStart = String(schedulerNext.scheduledStartTimeStr || schedulerNext.start_time || "");
+        const statusStart = String(statusNext.start_time || statusNext.scheduledStartTimeStr || "");
+        let start = statusStart.includes(" - (") ? statusStart : schedulerStart || statusStart;
+
+        if (name && start) {
+            if (!start.includes(" - (")) {
+                const entry = scheduleEntries.find(function (item) {
+                    return String(item.playlist || "") === String(name);
+                });
+                if (entry) start += " - (" + scheduleRepeatDescription(entry.day) + ")";
+            }
+            return "'" + name + "' on " + start;
+        }
+
+        const upcoming = scheduleLoaded ? nextScheduleOccurrence(now) : null;
+        if (upcoming) {
+            const playlist = String(upcoming.entry.playlist || "Playlist");
+            const when = upcoming.start
+                ? formatScheduleDateTime(upcoming.start)
+                : formatScheduleDateTime(upcoming.date).split(" @ ")[0] + " @ " + upcoming.startEvent;
+            return "'" + playlist + "' on " + when + " - ("
+                + scheduleRepeatDescription(upcoming.entry.day) + ")";
+        }
+        return scheduleLoaded
+            ? "No upcoming playlist."
+            : scheduleLoadError ? "Schedule unavailable." : "Loading schedule information.";
     }
 
     function renderScheduleStatus() {
-        if (!scheduleLoaded) {
-            elements.scheduleTimeLabel.textContent = scheduleLoadError ? "SCHEDULE UNAVAILABLE" : "FPP SCHEDULE";
-            elements.scheduleTimeNote.textContent = scheduleLoadError
-                ? "Could not load schedules: " + scheduleLoadError
-                : "Loading schedule information.";
-            elements.scheduleTimeValue.textContent = "--:--";
-            return;
-        }
-
         const now = new Date();
-        const current = activeScheduleOccurrence(now);
-        if (current) {
-            elements.scheduleTimeLabel.textContent = "CURRENT SCHEDULE ENDS";
-            elements.scheduleTimeNote.textContent = scheduleDateLabel(current.end, now);
-            elements.scheduleTimeValue.textContent = formatClockTime(current.end);
-            return;
-        }
+        const scheduler = playerStatus.scheduler && typeof playerStatus.scheduler === "object"
+            ? playerStatus.scheduler
+            : {};
+        const current = scheduler.currentPlaylist && typeof scheduler.currentPlaylist === "object"
+            ? scheduler.currentPlaylist
+            : {};
+        const currentName = current.playlistName || currentPlaylistName(playerStatus);
+        const playing = isPlaying(playerStatus);
+        const paused = isPaused(playerStatus);
+        const state = paused ? "Paused" : playing ? "Playing" : "Idle";
+        const fallback = scheduleLoaded ? activeScheduleOccurrence(now) : null;
+        const scheduledCurrent = Boolean(current.playlistName) || Boolean(fallback);
 
-        const next = nextScheduleOccurrence(now);
-        if (next) {
-            elements.scheduleTimeLabel.textContent = "NEXT SCHEDULE STARTS";
-            elements.scheduleTimeNote.textContent = scheduleDateLabel(next.date, now);
-            elements.scheduleTimeValue.textContent = next.start
-                ? formatClockTime(next.start)
-                : next.startEvent;
-            return;
-        }
-
-        elements.scheduleTimeLabel.textContent = "NEXT SCHEDULE";
-        elements.scheduleTimeNote.textContent = "No upcoming schedule.";
-        elements.scheduleTimeValue.textContent = "--:--";
-    }
-
-    function formatClockTime(date) {
-        return [date.getHours(), date.getMinutes()].map(function (part) {
-            return String(part).padStart(2, "0");
-        }).join(":");
+        elements.scheduleTimeNote.textContent = currentName
+            ? state + " '" + currentName + "'"
+            : state === "Idle" ? "No playlist is playing." : state;
+        elements.scheduleStartTime.textContent = formatSchedulerTime(
+            current.actualStartTimeStr || current.scheduledStartTimeStr,
+            current.actualStartTime || current.scheduledStartTime,
+            fallback ? formatScheduleDateTime(fallback.start) : "--"
+        );
+        elements.scheduleHardStopTime.textContent = formatSchedulerTime(
+            current.actualEndTimeStr || current.scheduledEndTimeStr,
+            current.actualEndTime || current.scheduledEndTime,
+            fallback ? formatScheduleDateTime(fallback.end) : "--"
+        );
+        elements.scheduleNextPlaylist.textContent = nextPlaylistDescription(now, scheduler);
+        elements.scheduleExtendOpen.disabled = !playing || !scheduledCurrent || actionInProgress;
     }
 
     function setConnection(connected, message) {
@@ -1475,14 +1580,15 @@
         const total = elapsed + remaining;
         const percentage = total > 0 ? Math.min(100, Math.max(0, elapsed / total * 100)) : 0;
         const volume = Number(playerStatus.volume);
+        const playlistTiming = scheduledPlaylistTiming(new Date());
 
         elements.playbackState.textContent = String(state).toUpperCase();
         elements.playbackState.className = "playback-state " + (playing ? "state-playing" : paused ? "state-paused" : "state-idle");
         elements.activePlaylist.textContent = activePlaylist || "No playlist playing";
         elements.activeTrack.textContent = sequence || (playing ? "Playback in progress" : "Nothing is playing");
-        elements.trackPosition.textContent = activePlaylist
-            ? "Playlist progress  \u00B7  " + displayTime(playerStatus, "time_elapsed", elapsed) + " elapsed"
-            : "Select a playlist to start playback";
+        elements.trackPosition.textContent = sequence ? "SONG PROGRESS" : "NO SONG PLAYING";
+        elements.playlistElapsed.textContent = playlistTiming ? formatTime(playlistTiming.elapsed) : "--:--";
+        elements.playlistRemaining.textContent = playlistTiming ? formatTime(playlistTiming.remaining) : "--:--";
         elements.elapsed.textContent = displayTime(playerStatus, "time_elapsed", elapsed);
         elements.remaining.textContent = displayTime(playerStatus, "time_remaining", remaining);
         elements.progress.style.width = percentage + "%";
@@ -1667,6 +1773,33 @@
         }
     }
 
+    async function extendCurrentPlaylist(minutes) {
+        if (actionInProgress) return;
+        actionInProgress = true;
+        const playbackButtons = root.querySelectorAll("[data-action]");
+        playbackButtons.forEach(function (button) { button.disabled = true; });
+        elements.scheduleExtendOpen.disabled = true;
+        elements.scheduleExtendSubmit.disabled = true;
+        elements.scheduleExtendMessage.textContent = "";
+        setMessage("Extending the scheduled playlist\u2026", false);
+
+        try {
+            const seconds = minutes * 60;
+            await api("/command/" + encodeURIComponent("Extend Schedule") + "/" + seconds);
+            elements.scheduleExtendDialog.close();
+            setMessage("Scheduled playlist extended by " + minutes + (minutes === 1 ? " minute." : " minutes."), false);
+            await refresh();
+        } catch (error) {
+            elements.scheduleExtendMessage.textContent = error.message;
+            setMessage(error.message, true);
+        } finally {
+            actionInProgress = false;
+            playbackButtons.forEach(function (button) { button.disabled = false; });
+            elements.scheduleExtendSubmit.disabled = false;
+            renderScheduleStatus();
+        }
+    }
+
     elements.playlist.addEventListener("change", function (event) {
         selectPlaylist(event.target.value, true);
     });
@@ -1725,6 +1858,27 @@
         button.addEventListener("click", function () {
             runAction(button.dataset.action);
         });
+    });
+
+    elements.scheduleExtendOpen.addEventListener("click", function () {
+        elements.scheduleExtendMessage.textContent = "";
+        elements.scheduleExtendMinutes.value = "5";
+        elements.scheduleExtendDialog.showModal();
+        elements.scheduleExtendMinutes.focus();
+    });
+    elements.scheduleExtendCancel.addEventListener("click", function () {
+        elements.scheduleExtendDialog.close();
+        elements.scheduleExtendMessage.textContent = "";
+    });
+    elements.scheduleExtendForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        const minutes = Number(elements.scheduleExtendMinutes.value);
+        if (!Number.isInteger(minutes) || minutes < 1 || minutes > 720) {
+            elements.scheduleExtendMessage.textContent = "Enter a whole number of minutes from 1 to 720.";
+            elements.scheduleExtendMinutes.focus();
+            return;
+        }
+        extendCurrentPlaylist(minutes);
     });
 
     elements.volume.addEventListener("input", function () {

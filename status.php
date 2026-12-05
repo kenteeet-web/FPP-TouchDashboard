@@ -70,25 +70,46 @@ if (isset($settings['locale']['holidays']) && is_array($settings['locale']['holi
                 <div class="playing-copy">
                     <p class="playlist-name" id="active-playlist">No playlist playing</p>
                     <h3 id="active-track">Select a playlist to get started</h3>
-                    <p class="track-position" id="track-position">Waiting for player status</p>
                 </div>
                 <div class="time-card">
-                    <div class="time-value" id="elapsed-time">00:00</div>
-                    <div class="time-caption">ELAPSED</div>
+                    <div class="time-value" id="playlist-elapsed-time">--:--</div>
+                    <div class="time-caption">PLAYLIST<br>ELAPSED</div>
                     <div class="time-divider"></div>
-                    <div class="time-value time-remaining" id="remaining-time">--:--</div>
-                    <div class="time-caption">REMAINING</div>
+                    <div class="time-value time-remaining" id="playlist-remaining-time">--:--</div>
+                    <div class="time-caption">PLAYLIST<br>REMAINING</div>
                 </div>
             </div>
             <div class="schedule-time-card" aria-live="polite">
-                <div>
-                    <p class="schedule-time-label" id="schedule-time-label">FPP SCHEDULE</p>
+                <div class="schedule-status-field">
+                    <p class="schedule-time-label">SCHEDULER STATUS:</p>
                     <p class="schedule-time-note" id="schedule-time-note">Loading schedule information.</p>
                 </div>
-                <span class="schedule-time-value" id="schedule-time-value">--:--</span>
+                <div class="schedule-status-field schedule-status-extend">
+                    <p class="schedule-time-label">EXTEND CURRENT PLAYLIST:</p>
+                    <button class="schedule-extend-button" id="schedule-extend-open" type="button" disabled>Extend</button>
+                </div>
+                <div class="schedule-status-field">
+                    <p class="schedule-time-label">PLAYLIST STARTED AT:</p>
+                    <p class="schedule-time-note" id="schedule-start-time">--</p>
+                </div>
+                <div class="schedule-status-field">
+                    <p class="schedule-time-label">HARD STOP AT:</p>
+                    <p class="schedule-time-note" id="schedule-hard-stop-time">--</p>
+                </div>
+                <div class="schedule-status-field schedule-status-next">
+                    <p class="schedule-time-label">NEXT PLAYLIST:</p>
+                    <p class="schedule-time-note" id="schedule-next-playlist">Loading schedule information.</p>
+                </div>
             </div>
             <div class="progress-track" aria-hidden="true">
                 <div class="progress-value" id="progress-value"></div>
+            </div>
+            <div class="song-progress-details" role="group" aria-label="Current song progress">
+                <p class="track-position" id="track-position">SONG PROGRESS</p>
+                <div class="song-progress-times">
+                    <span><span class="song-progress-time" id="elapsed-time">00:00</span> elapsed</span>
+                    <span><span class="song-progress-time" id="remaining-time">--:--</span> remaining</span>
+                </div>
             </div>
         </section>
 
@@ -215,6 +236,24 @@ if (isset($settings['locale']['holidays']) && is_array($settings['locale']['holi
             </div>
         </section>
     </main>
+    <dialog class="settings-dialog" id="extend-schedule-dialog" aria-labelledby="extend-schedule-heading">
+        <form id="extend-schedule-form">
+            <div class="settings-heading">
+                <div>
+                    <p class="eyebrow">SCHEDULER</p>
+                    <h2 id="extend-schedule-heading">Extend current playlist</h2>
+                </div>
+            </div>
+            <label class="field-label" for="extend-schedule-minutes">Extend by (minutes)</label>
+            <input class="settings-input" id="extend-schedule-minutes" type="number" min="1" max="720" step="1" value="5" required>
+            <p class="settings-help">This moves the scheduled playlist's stop time later.</p>
+            <p class="settings-message" id="extend-schedule-message" role="alert"></p>
+            <div class="settings-buttons">
+                <button class="control-button secondary" id="extend-schedule-cancel" type="button">Cancel</button>
+                <button class="control-button primary" id="extend-schedule-submit" type="submit">Extend</button>
+            </div>
+        </form>
+    </dialog>
     <dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-heading">
         <form id="settings-form">
             <div class="settings-heading">
