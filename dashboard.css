@@ -1624,6 +1624,55 @@ body.fpp-touch-dashboard-fullscreen {
     }
 }
 
+@media (orientation: portrait) and (max-width: 480px) {
+    .touch-dashboard .controls-column {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "playback-label"
+            "playback-controls"
+            "playlist-label"
+            "playlist-select"
+            "volume-heading"
+            "volume-control"
+            "control-message";
+        gap: 8px;
+    }
+
+    .touch-dashboard .controls-column > .field-label[for="playlist-select"] {
+        grid-area: playlist-label;
+        margin-bottom: 0;
+    }
+
+    .touch-dashboard .playlist-select {
+        grid-area: playlist-select;
+    }
+
+    .touch-dashboard .volume-heading {
+        grid-area: volume-heading;
+        margin-top: 0;
+    }
+
+    .touch-dashboard .volume-control {
+        grid-area: volume-control;
+    }
+
+    .touch-dashboard .playback-label {
+        grid-area: playback-label;
+        margin: 0;
+    }
+
+    .touch-dashboard .playback-controls {
+        grid-area: playback-controls;
+    }
+
+    .touch-dashboard .control-message {
+        grid-area: control-message;
+        min-height: 0;
+        margin-top: 0;
+    }
+}
+
 @media (orientation: landscape) and (max-height: 700px) and (max-width: 1100px) {
     html.fpp-touch-dashboard-fullscreen {
         height: auto;
